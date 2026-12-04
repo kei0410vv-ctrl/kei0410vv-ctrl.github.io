@@ -219,6 +219,9 @@
       .mini-head.green .icon { background: var(--c-green); }
 
       /* ---------- Prints ---------- */
+      .field-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+      .field-tab { border: 1px solid var(--line, #ddd); background: #fff; color: inherit; border-radius: 999px; padding: 7px 20px; font-size: 0.95rem; font-weight: 700; cursor: pointer; font-family: inherit; }
+      .field-tab.active { background: #2f6fd0; border-color: #2f6fd0; color: #fff; }
       .prints { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
       .prints li {
         display: flex; align-items: center; gap: 12px;
@@ -432,6 +435,7 @@
           <span class="note">なくしたとき・復習したいときに、ここから見直せます</span>
         </div>
         <div class="panel">
+          <div class="field-tabs" id="fieldTabs"></div>
           <ul class="prints">
               <li><span class="body"><strong>読み込み中…</strong></span></li>
             </ul>
@@ -581,15 +585,32 @@
   // 授業プリント
   load("授業プリント").then(function(rows){
     var ul = document.querySelector('ul.prints');
+    var tabs = document.getElementById('fieldTabs');
     if(!ul) return;
-    if(!rows.length){ ul.innerHTML = '<li><span class="body"><strong>まだ登録がありません。</strong></span></li>'; return; }
     var fileSvg = '<span class="file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span>';
-    ul.innerHTML = rows.map(function(r){
-      var title = esc(r[1])+"「"+esc(r[2])+"」ワークシート";
-      var name = (r[3] && /^https?:/.test(r[3])) ? '<a href="'+esc(r[3])+'" target="_blank" rel="noopener">'+title+"</a>" : title;
-      var meta = (r[3] && /^https?:/.test(r[3])) ? "開く" : "準備中";
-      return "<li>"+fileSvg+'<span class="body"><strong>'+name+"</strong><span>"+esc(r[0])+"</span></span><span class=\"meta\">"+meta+"</span></li>";
-    }).join("");
+    var FIELDS = ["物理","化学","生物","地学"];
+    var byField = {}; FIELDS.forEach(function(f){ byField[f]=[]; });
+    rows.forEach(function(r){ if(byField[r[0]]) byField[r[0]].push(r); });
+    var current = "物理";
+    function render(){
+      if(tabs){
+        tabs.innerHTML = FIELDS.map(function(f){
+          return '<button type="button" class="field-tab'+(f===current?" active":"")+'" data-field="'+f+'">'+f+"</button>";
+        }).join("");
+        Array.prototype.forEach.call(tabs.querySelectorAll(".field-tab"), function(b){
+          b.addEventListener("click", function(){ current=b.getAttribute("data-field"); render(); });
+        });
+      }
+      var rs = byField[current];
+      if(!rs.length){ ul.innerHTML = '<li><span class="body"><strong>まだ登録がありません。</strong></span></li>'; return; }
+      ul.innerHTML = rs.map(function(r){
+        var title = esc(r[2])+"「"+esc(r[3])+"」ワークシート";
+        var ok = r[4] && /^https?:/.test(r[4]);
+        var name = ok ? '<a href="'+esc(r[4])+'" target="_blank" rel="noopener">'+title+"</a>" : title;
+        return "<li>"+fileSvg+'<span class="body"><strong>'+name+"</strong><span>"+esc(r[1])+"</span></span><span class=\"meta\">"+(ok?"開く":"準備中")+"</span></li>";
+      }).join("");
+    }
+    render();
   }).catch(function(){});
 })();
 </script>
