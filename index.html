@@ -574,7 +574,16 @@
   load("提出物の締め切り").then(function(rows){
     var ul = document.querySelector('#deadline ul.list');
     if(!ul) return;
-    if(!rows.length){ ul.innerHTML = '<li><span class="body"><strong>まだ登録がありません。</strong></span></li>'; return; }
+    var today = new Date(); today.setHours(0,0,0,0);
+    rows = rows.filter(function(r){
+      var m = (r[1]||"").match(/(\d+)\/(\d+)/);
+      if(!m) return true;
+      var d = new Date(today.getFullYear(), parseInt(m[1],10)-1, parseInt(m[2],10));
+      if(d < new Date(today.getTime() - 180*86400000)) d.setFullYear(d.getFullYear()+1);
+      r._d = d.getTime();
+      return d >= today;
+    }).sort(function(a,b){ return (a._d||0)-(b._d||0); });
+    if(!rows.length){ ul.innerHTML = '<li><span class="body"><strong>いま出ている締め切りはありません。</strong></span></li>'; return; }
     ul.innerHTML = rows.map(function(r){
       var m = (r[1]||"").match(/^(.+?)（(.+?)）$/);
       var due = m ? '<span class="due"><span class="d">'+esc(m[1])+'</span><span class="w">（'+esc(m[2])+'）</span></span>' : '<span class="due"><span class="d">'+esc(r[1])+'</span></span>';
