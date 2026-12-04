@@ -435,6 +435,7 @@
           <span class="note">なくしたとき・復習したいときに、ここから見直せます</span>
         </div>
         <div class="panel">
+          <div class="field-tabs" id="gradeTabs"></div>
           <div class="field-tabs" id="fieldTabs"></div>
           <ul class="prints">
               <li><span class="body"><strong>読み込み中…</strong></span></li>
@@ -448,12 +449,12 @@
           <h2>定期テスト</h2>
         </div>
         <div class="test-card">
-          <h3>次回：後期期末テスト</h3>
-          <p class="when">日程：2月4日（木）・2月5日（金）のうち1日（時間割で確認）</p>
+          <h3 id="testName">次回：後期期末テスト</h3>
+          <p class="when" id="testWhen">日程：2月4日（木）・2月5日（金）のうち1日（時間割で確認）</p>
           <div class="test-grid">
             <div class="box">
               <h4>テスト範囲</h4>
-              <ul>
+              <ul id="testRange">
                 <li>電流とその利用（静電気〜オームの法則）</li>
                 <li>天気の変化（単元の最初まで）</li>
                 <li>ワークシート第1時〜第8時分</li>
@@ -461,7 +462,7 @@
             </div>
             <div class="box">
               <h4>勉強の進め方</h4>
-              <p>まずはワークシートを解き直すこと。回路図は「書ける」状態にしておこう。計算問題はオームの法則の表の埋め方を繰り返し練習すると安定します。</p>
+              <p id="testAdvice">まずはワークシートを解き直すこと。回路図は「書ける」状態にしておこう。計算問題はオームの法則の表の埋め方を繰り返し練習すると安定します。</p>
             </div>
           </div>
         </div>
@@ -591,32 +592,51 @@
       return "<li>"+due+'<span class="body"><strong>'+esc(r[0])+"</strong>"+(sub?"<span>"+esc(sub)+"</span>":"")+"</span></li>";
     }).join("");
   }).catch(function(){});
+  // 定期テスト
+  load("定期テスト").then(function(rows){
+    if(!rows.length) return;
+    var r = rows[0];
+    var tn = document.getElementById('testName');
+    var tw = document.getElementById('testWhen');
+    var tr = document.getElementById('testRange');
+    var ta = document.getElementById('testAdvice');
+    if(tn && r[0]) tn.textContent = "次回："+r[0];
+    if(tw && r[1]) tw.textContent = "日程："+r[1];
+    if(tr && r[2]) tr.innerHTML = r[2].split("\n").filter(function(x){return x.trim();}).map(function(x){ return "<li>"+esc(x)+"</li>"; }).join("");
+    if(ta && r[3]) ta.textContent = r[3];
+  }).catch(function(){});
   // 授業プリント
   load("授業プリント").then(function(rows){
     var ul = document.querySelector('ul.prints');
     var tabs = document.getElementById('fieldTabs');
     if(!ul) return;
     var fileSvg = '<span class="file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span>';
+    var GRADES = ["1年","2年","3年"];
     var FIELDS = ["物理","化学","生物","地学","その他"];
-    var byField = {}; FIELDS.forEach(function(f){ byField[f]=[]; });
-    rows.forEach(function(r){ if(byField[r[0]]) byField[r[0]].push(r); });
+    var gtabs = document.getElementById('gradeTabs');
+    var currentGrade = "2年";
     var current = "物理";
+    function tabHtml(list, cur, attr){
+      return list.map(function(f){
+        return '<button type="button" class="field-tab'+(f===cur?" active":"")+'" data-'+attr+'="'+f+'">'+f+"</button>";
+      }).join("");
+    }
+    function bindTabs(box, attr, set){
+      if(!box) return;
+      Array.prototype.forEach.call(box.querySelectorAll(".field-tab"), function(b){
+        b.addEventListener("click", function(){ set(b.getAttribute("data-"+attr)); render(); });
+      });
+    }
     function render(){
-      if(tabs){
-        tabs.innerHTML = FIELDS.map(function(f){
-          return '<button type="button" class="field-tab'+(f===current?" active":"")+'" data-field="'+f+'">'+f+"</button>";
-        }).join("");
-        Array.prototype.forEach.call(tabs.querySelectorAll(".field-tab"), function(b){
-          b.addEventListener("click", function(){ current=b.getAttribute("data-field"); render(); });
-        });
-      }
-      var rs = byField[current];
+      if(gtabs){ gtabs.innerHTML = tabHtml(GRADES, currentGrade, "grade"); bindTabs(gtabs, "grade", function(v){ currentGrade=v; }); }
+      if(tabs){ tabs.innerHTML = tabHtml(FIELDS, current, "field"); bindTabs(tabs, "field", function(v){ current=v; }); }
+      var rs = rows.filter(function(r){ return r[0]===currentGrade && r[1]===current; });
       if(!rs.length){ ul.innerHTML = '<li><span class="body"><strong>まだ登録がありません。</strong></span></li>'; return; }
       ul.innerHTML = rs.map(function(r){
-        var title = esc(r[2])+"「"+esc(r[3])+"」ワークシート";
-        var ok = r[4] && /^https?:/.test(r[4]);
-        var name = ok ? '<a href="'+esc(r[4])+'" target="_blank" rel="noopener">'+title+"</a>" : title;
-        return "<li>"+fileSvg+'<span class="body"><strong>'+name+"</strong><span>"+esc(r[1])+"</span></span><span class=\"meta\">"+(ok?"開く":"準備中")+"</span></li>";
+        var title = esc(r[3])+"「"+esc(r[4])+"」ワークシート";
+        var ok = r[5] && /^https?:/.test(r[5]);
+        var name = ok ? '<a href="'+esc(r[5])+'" target="_blank" rel="noopener">'+title+"</a>" : title;
+        return "<li>"+fileSvg+'<span class="body"><strong>'+name+"</strong><span>"+esc(r[2])+"</span></span><span class=\"meta\">"+(ok?"開く":"準備中")+"</span></li>";
       }).join("");
     }
     render();
