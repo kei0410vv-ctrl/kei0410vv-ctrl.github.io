@@ -597,7 +597,7 @@
     var tabs = document.getElementById('fieldTabs');
     if(!ul) return;
     var fileSvg = '<span class="file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span>';
-    var FIELDS = ["物理","化学","生物","地学"];
+    var FIELDS = ["物理","化学","生物","地学","その他"];
     var byField = {}; FIELDS.forEach(function(f){ byField[f]=[]; });
     rows.forEach(function(r){ if(byField[r[0]]) byField[r[0]].push(r); });
     var current = "物理";
