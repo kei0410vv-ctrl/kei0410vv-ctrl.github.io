@@ -548,6 +548,15 @@
     var tb = document.querySelector("table.lessons tbody");
     if(!tb) return;
     if(!rows.length){ tb.innerHTML = '<tr><td colspan="7">まだ登録がありません。</td></tr>'; return; }
+    var today = new Date(); today.setHours(0,0,0,0);
+    rows = rows.filter(function(r){
+      var m = (r[1]||"").match(/(\d+)\/(\d+)/);
+      if(!m) return true;
+      var d = new Date(today.getFullYear(), parseInt(m[1],10)-1, parseInt(m[2],10));
+      if(d < new Date(today.getTime() - 180*86400000)) d.setFullYear(d.getFullYear()+1);
+      r._d = d.getTime();
+      return d >= today;
+    }).sort(function(a,b){ return (a._d||0)-(b._d||0); });
     tb.innerHTML = rows.slice(0,5).map(function(r){
       var place = r[4]||"";
       var tagCls = place==="理科室" ? "lab" : "room";
