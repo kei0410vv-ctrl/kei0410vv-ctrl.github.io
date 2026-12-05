@@ -423,7 +423,18 @@
             <h3>自分の提出状況</h3>
           </div>
           <div class="panel" style="padding:16px 18px">
-            <p style="margin:0">提出状況は、個人の情報が分かるものなので、この公開サイトには載せていません。学校のアカウントで開ける場所で確認してください。分からないときは先生に聞いてください。</p>
+            <p style="margin:0 0 12px">自分のクラスと出席番号を入れると、自分の提出状況だけが見られます。名前は入れなくて大丈夫です。</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <select id="stClass" style="font:inherit;padding:8px 10px;border:1px solid var(--line,#ddd);border-radius:8px">
+                <option value="2年2組">2年2組</option>
+                <option value="2年4組">2年4組</option>
+                <option value="2年5組">2年5組</option>
+                <option value="2年6組">2年6組</option>
+              </select>
+              <input id="stNo" type="number" min="1" max="50" placeholder="出席番号" style="font:inherit;padding:8px 10px;width:110px;border:1px solid var(--line,#ddd);border-radius:8px">
+              <button type="button" id="stBtn" style="font:inherit;font-weight:700;padding:8px 18px;border:0;border-radius:8px;background:#7c4dbd;color:#fff;cursor:pointer">確認する</button>
+            </div>
+            <div id="stResult" style="margin-top:12px"></div>
           </div>
         </section>
       </div>
@@ -592,6 +603,28 @@
       return "<li>"+due+'<span class="body"><strong>'+esc(r[0])+"</strong>"+(sub?"<span>"+esc(sub)+"</span>":"")+"</span></li>";
     }).join("");
   }).catch(function(){});
+  // 自分の提出状況
+  (function(){
+    var btn = document.getElementById('stBtn');
+    if(!btn) return;
+    var API = "https://script.google.com/macros/s/AKfycbwAwM2nq3J7ZC1NXEnYS_KitSuEhlsl_c0cjOlXn3QWI1nWqml2aHSiPWjviNGctq2UWw/exec";
+    btn.addEventListener("click", function(){
+      var cls = document.getElementById('stClass').value;
+      var no = (document.getElementById('stNo').value || "").trim();
+      var box = document.getElementById('stResult');
+      if(!no){ box.innerHTML = '<p style="margin:0">出席番号を入れてください。</p>'; return; }
+      box.innerHTML = '<p style="margin:0">確認中…</p>';
+      fetch(API + "?class=" + encodeURIComponent(cls) + "&no=" + encodeURIComponent(no)).then(function(r){ return r.json(); }).then(function(d){
+        if(!d.ok || !d.rows || !d.rows.length){ box.innerHTML = '<p style="margin:0">その番号の記録はまだありません。出しているのに出ていないときは、先生に聞いてください。</p>'; return; }
+        box.innerHTML = '<ul class="list" style="margin:0">' + d.rows.map(function(r){
+          var st = r.status === "提出済み" ? '<span class="status done">提出済み</span>' : (r.status === "未提出" ? '<span class="status yet">未提出</span>' : '<span class="status soon">'+esc(r.status)+'</span>');
+          return '<li><span class="body"><strong>'+esc(r.item)+'</strong>'+(r.memo?'<span>'+esc(r.memo)+'</span>':"")+'</span>'+st+'</li>';
+        }).join("") + '</ul>';
+      }).catch(function(){
+        box.innerHTML = '<p style="margin:0">読み込めませんでした。時間をおいてもう一度試してください。</p>';
+      });
+    });
+  })();
   // 定期テスト
   load("定期テスト").then(function(rows){
     if(!rows.length) return;
